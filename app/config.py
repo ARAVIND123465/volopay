@@ -20,7 +20,13 @@ def _get(key: str, default: str = "") -> str:
 # ── Core ─────────────────────────────────────────────────────────────────────
 SECRET_KEY: str = _get("SECRET_KEY", "dev-secret-key-change-me")
 DATABASE_URL: str = _get("DATABASE_URL", "sqlite+aiosqlite:///./chasemypay.db")
-PUBLIC_BASE_URL: str = _get("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
+
+_default_base_url = (
+    _get("RENDER_EXTERNAL_URL")
+    or (f"https://{_get('RAILWAY_PUBLIC_DOMAIN')}" if _get("RAILWAY_PUBLIC_DOMAIN") else "")
+    or "http://localhost:8000"
+)
+PUBLIC_BASE_URL: str = _get("PUBLIC_BASE_URL", _default_base_url).rstrip("/")
 
 # ── MCP ──────────────────────────────────────────────────────────────────────
 MCP_SECRET_TOKEN: str = _get("MCP_SECRET_TOKEN", "dev-mcp-token")

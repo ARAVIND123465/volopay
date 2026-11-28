@@ -14,7 +14,8 @@ load_dotenv(_env_path)
 
 
 def _get(key: str, default: str = "") -> str:
-    return os.environ.get(key, default)
+    val = os.environ.get(key, "")
+    return val if val != "" else default
 
 
 # ── Core ─────────────────────────────────────────────────────────────────────

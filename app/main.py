@@ -46,6 +46,10 @@ async def _ensure_schema() -> None:
 async def lifespan(app: FastAPI):
     await _ensure_schema()
 
+    from app.seed import seed
+
+    await seed()
+
     scheduler = AsyncIOScheduler()
     scheduler.add_job(
         _daily_reminder_job,

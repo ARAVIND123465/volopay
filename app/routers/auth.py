@@ -27,8 +27,8 @@ async def login_submit(
     db: AsyncSession = Depends(get_db),
 ):
     form = await request.form()
-    email = form.get("email", "").strip()
-    password = form.get("password", "")
+    email = str(form.get("email", "")).strip().lower()
+    password = str(form.get("password", ""))
 
     result = await db.execute(select(User).where(User.email == email))
     user = result.scalar_one_or_none()

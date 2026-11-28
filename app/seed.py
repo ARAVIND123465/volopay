@@ -26,20 +26,21 @@ async def seed() -> None:
             )
 
     async with AsyncSessionLocal() as db:
+        admin_email = ADMIN_EMAIL.strip().lower()
         # ── User ──────────────────────────────────────────────────────────────
-        result = await db.execute(select(User).where(User.email == ADMIN_EMAIL))
+        result = await db.execute(select(User).where(User.email == admin_email))
         user = result.scalar_one_or_none()
         if user is None:
             user = User(
-                email=ADMIN_EMAIL,
+                email=admin_email,
                 hashed_password=hash_password(ADMIN_PASSWORD),
                 full_name="Alex Freelancer",
             )
             db.add(user)
             await db.flush()
-            print(f"[seed] Created user: {ADMIN_EMAIL}")
+            print(f"[seed] Created user: {admin_email}")
         else:
-            print(f"[seed] User already exists: {ADMIN_EMAIL}")
+            print(f"[seed] User already exists: {admin_email}")
 
         # ── Invoices ──────────────────────────────────────────────────────────
         result = await db.execute(select(Invoice).where(Invoice.owner_id == user.id))

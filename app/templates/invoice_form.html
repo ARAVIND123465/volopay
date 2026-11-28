@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit Invoice #" ~ invoice.id if invoice else "New Invoice" }} – ChaseMyPay{% endblock %}
+
+{% block content %}
+<div style="max-width:760px;margin:0 auto;">
+  <div class="flex justify-between items-center mb-4" style="flex-wrap:wrap;gap:.75rem;">
+    <h1 style="font-size:1.5rem;">
+      {{ "✏️ Edit Invoice #" ~ invoice.id if invoice else "＋ New Invoice" }}
+    </h1>
+    {% if invoice %}
+      <div class="flex gap-2 items-center">
+        <span class="badge badge-{{ invoice.status }}">{{ invoice.status }}</span>
+        <a href="/i/{{ invoice.token }}" target="_blank" class="btn btn-ghost btn-sm">🔗 Public Page</a>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if error %}
+    <div class="alert alert-error" style="margin-bottom:1rem;">{{ error }}</div>
+  {% endif %}
+
+  <form method="post"
+        action="{{ '/invoices/' ~ invoice.id ~ '/edit' if invoice else '/invoices/new' }}"
+        id="invoice-form">
+
+    <div class="card">
+      <h3 style="margin-bottom:1rem;">Client & Invoice Details</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+        <div class="form-group">
+          <label for="client_name">Client Name</label>
+          <input type="text" id="client_name" name="client_name" required
+                 value="{{ invoice.client_name if invoice else '' }}" />
+        </div>
+        <div class="form-group">
+          <label for="client_email">Client Email</label>
+          <input type="email" id="client_email" name="client_email" required
+                 value="{{ invoice.client_email if invoice else '' }}" />
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;">
+        <div class="form-group">
+          <label for="currency">Currency</label>
+          <select id="currency" name="currency" onchange="recalcTotals()">
+            {% for c in currencies %}
+              <option value="{{ c }}" {{ 'selected' if invoice and invoice.currency == c else '' }}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="due_date">Due Date</label>
+          <input type="date" id="due_date" name="due_date"
+                 value="{{ invoice.due_date.isoformat() if invoice and invoice.due_date else '' }}" />
+        </div>
+        {% if invoice %}
+        <div class="form-group">
+          <label for="status">Status</label>
+          <select id="status" name="status">
+            {% for s in statuses %}
+              <option value="{{ s }}" {{ 'selected' if invoice.status == s else '' }}>{{ s | capitalize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="flex justify-between items-center" style="margin-bottom:1rem;">
+        <h3>Line Items</h3>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="addRow()">＋ Add Item</button>
+      </div>
+
+      <table id="items-table">
+        <thead>
+          <tr>
+            <th style="width:45%">Description</th>
+            <th style="width:15%">Qty</th>
+            <th style="width:18%">Unit Price</th>
+            <th style="width:15%" class="text-right">Amount</th>
+            <th style="width:7%"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if invoice and invoice.items %}
+            {% for item in invoice.items %}
+            <tr>
+              <td><input type="text" name="item_description" value="{{ item.description }}" required /></td>
+              <td><input type="number" name="item_quantity" value="{{ item.quantity }}" step="any" min="0" oninput="recalcTotals()" /></td>
+              <td><input type="number" name="item_price" value="{{ item.unit_price }}" step="any" min="0" oninput="recalcTotals()" /></td>
+              <td class="text-right row-amount">{{ "%.2f" | format(item.quantity * item.unit_price) }}</td>
+              <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">✕</button></td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td><input type="text" name="item_description" placeholder="e.g. Web design" required /></td>
+              <td><input type="number" name="item_quantity" value="1" step="any" min="0" oninput="recalcTotals()" /></td>
+              <td><input type="number" name="item_price" value="0" step="any" min="0" oninput="recalcTotals()" /></td>
+              <td class="text-right row-amount">0.00</td>
+              <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">✕</button></td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+
+      <div class="invoice-totals">
+        <div class="total-row">
+          Total: <span id="grand-total">{{ invoice.currency if invoice else 'USD' }} {{ "%.2f" | format(invoice.total if invoice else 0) }}</span>
+        </div>
+      </div>
+    </div>
+
+    {% if invoice and invoice.reminders %}
+    <div class="card">
+      <h3 style="margin-bottom:.75rem;">Scheduled Reminders</h3>
+      <ul style="padding-left:1.25rem;font-size:.9rem;color:var(--muted);">
+        {% for rem in invoice.reminders %}
+          <li>
+            {% if rem.days_offset > 0 %}
+              {{ rem.days_offset }} day(s) before due date
+            {% elif rem.days_offset == 0 %}
+              On due date
+            {% else %}
+              {{ -rem.days_offset }} day(s) after due date
+            {% endif %}
+            {% if rem.sent_at %}
+              (sent {{ rem.sent_at.strftime('%Y-%m-%d %H:%M UTC') }})
+            {% else %}
+              (pending)
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="form-group">
+        <label for="notes">Notes (optional)</label>
+        <textarea id="notes" name="notes" rows="3">{{ invoice.notes if invoice and invoice.notes else '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="flex gap-2" style="margin-bottom:2rem;">
+      <button type="submit" class="btn btn-primary">
+        {{ "Save Changes" if invoice else "Create Invoice" }}
+      </button>
+      <a href="/dashboard" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function addRow() {
+  const tbody = document.querySelector('#items-table tbody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input type="text" name="item_description" placeholder="Description" required /></td>
+    <td><input type="number" name="item_quantity" value="1" step="any" min="0" oninput="recalcTotals()" /></td>
+    <td><input type="number" name="item_price" value="0" step="any" min="0" oninput="recalcTotals()" /></td>
+    <td class="text-right row-amount">0.00</td>
+    <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">✕</button></td>
+  `;
+  tbody.appendChild(tr);
+  recalcTotals();
+}
+
+function removeRow(btn) {
+  btn.closest('tr').remove();
+  recalcTotals();
+}
+
+function recalcTotals() {
+  const currency = document.getElementById('currency').value || 'USD';
+  let grand = 0;
+  document.querySelectorAll('#items-table tbody tr').forEach(tr => {
+    const qty = parseFloat(tr.querySelector('input[name="item_quantity"]').value) || 0;
+    const price = parseFloat(tr.querySelector('input[name="item_price"]').value) || 0;
+    const amt = qty * price;
+    grand += amt;
+    tr.querySelector('.row-amount').textContent = amt.toFixed(2);
+  });
+  document.getElementById('grand-total').textContent = `${currency} ${grand.toFixed(2)}`;
+}
+</script>
+{% endblock %}

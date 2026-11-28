@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}ChaseMyPay{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/main.css" />
+  {% block head %}{% endblock %}
+</head>
+<body>
+  {% block navbar %}
+  <nav class="navbar">
+    <a class="brand" href="/dashboard">💸 ChaseMyPay</a>
+    <div class="nav-links">
+      {% if user is defined and user %}
+        <span class="nav-email">{{ user.email }}</span>
+        <a href="/logout">Log out</a>
+      {% else %}
+        <a href="/login">Log in</a>
+      {% endif %}
+    </div>
+  </nav>
+  {% endblock %}
+
+  <main class="{% block container_class %}container{% endblock %}">
+    {% if notice is defined and notice %}
+      <div class="alert alert-{{ notice_type | default('success') }}">{{ notice }}</div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <p>ChaseMyPay &copy; {{ now().year }}</p>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

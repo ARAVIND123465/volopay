@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – ChaseMyPay{% endblock %}
+{% block container_class %}container-wide{% endblock %}
+
+{% block content %}
+<div>
+  {# ── Header ─────────────────────────────────────────────── #}
+  <div class="flex justify-between items-center mb-4" style="flex-wrap:wrap;gap:.75rem;">
+    <h1 style="font-size:1.5rem;">📋 Invoices</h1>
+    <div class="flex gap-2" style="flex-wrap:wrap;">
+      <form method="post" action="/reminders/send-now" style="display:inline;">
+        <button type="submit" class="btn btn-warn btn-sm">📧 Send reminders now</button>
+      </form>
+      <a href="/invoices/new" class="btn btn-primary btn-sm">＋ New Invoice</a>
+    </div>
+  </div>
+
+  {# ── Filter tabs ────────────────────────────────────────── #}
+  <div class="flex gap-2 mb-4" style="flex-wrap:wrap;">
+    {% set statuses = ['all', 'draft', 'sent', 'viewed', 'paid', 'overdue'] %}
+    {% for s in statuses %}
+      <a href="/dashboard?status={{ s }}"
+         class="btn btn-sm {% if status_filter == s %}btn-primary{% else %}btn-ghost{% endif %}">
+        {{ s | capitalize }}
+        <span style="opacity:.75;">({{ counts.get(s, 0) }})</span>
+      </a>
+    {% endfor %}
+  </div>
+
+  {# ── Invoice table ──────────────────────────────────────── #}
+  <div class="card" style="padding:0;overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Client</th>
+          <th>Status</th>
+          <th>Due Date</th>
+          <th>Reminders</th>
+          <th class="text-right">Total</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in invoices %}
+        <tr>
+          <td><a href="/invoices/{{ inv.id }}/edit">#{{ inv.id }}</a></td>
+          <td>
+            <strong>{{ inv.client_name }}</strong><br>
+            <span class="text-muted" style="font-size:.8rem;">{{ inv.client_email }}</span>
+          </td>
+          <td><span class="badge badge-{{ inv.status }}">{{ inv.status }}</span></td>
+          <td>
+            {% if inv.due_date %}
+              {{ inv.due_date.strftime('%b %d, %Y') }}
+              {% if inv.is_overdue %}<span style="color:var(--danger);"> ⚠</span>{% endif %}
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if inv.reminders %}
+              <span class="text-muted" style="font-size:.8rem;">{{ inv.reminders | length }} scheduled</span>
+            {% else %}
+              <span class="text-muted" style="font-size:.8rem;">Auto on due</span>
+            {% endif %}
+          </td>
+          <td class="text-right">{{ inv.currency }} {{ "%.2f" | format(inv.total) }}</td>
+          <td class="text-right" style="white-space:nowrap;">
+            <a href="/i/{{ inv.token }}" class="btn btn-ghost btn-sm" target="_blank" title="Public invoice link">🔗 View</a>
+            <a href="/invoices/{{ inv.id }}/edit" class="btn btn-ghost btn-sm" title="Edit invoice">✏️ Edit</a>
+            {% if inv.status == 'draft' %}
+              <form method="post" action="/invoices/{{ inv.id }}/send" style="display:inline;">
+                <button type="submit" class="btn btn-sm btn-primary" title="Mark as sent">📤 Send</button>
+              </form>
+            {% endif %}
+            {% if inv.status != 'paid' %}
+              <form method="post" action="/invoices/{{ inv.id }}/mark-paid" style="display:inline;">
+                <button type="submit" class="btn btn-sm btn-success" title="Mark paid">💰 Paid</button>
+              </form>
+            {% endif %}
+            <form method="post" action="/invoices/{{ inv.id }}/delete" style="display:inline;"
+                  onsubmit="return confirm('Delete invoice #{{ inv.id }}?');">
+              <button type="submit" class="btn btn-sm btn-danger" title="Delete">🗑</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="text-align:center;padding:2rem;" class="text-muted">
+            No invoices found. <a href="/invoices/new">Create one →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

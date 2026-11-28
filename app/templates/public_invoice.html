@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Invoice #{{ invoice.id }} – ChaseMyPay{% endblock %}
+
+{% block navbar %}
+{# Public page – minimal navbar with no auth links #}
+<nav class="navbar">
+  <span class="brand">💸 ChaseMyPay</span>
+  <div class="nav-links">
+    <button class="btn btn-ghost btn-sm no-print" onclick="window.print()">🖨 Print / Save PDF</button>
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  {# ── Header ─────────────────────────────────────────────── #}
+  <div class="invoice-header">
+    <div>
+      <div class="invoice-title">INVOICE</div>
+      <div class="text-muted mt-4">#{{ invoice.id }}</div>
+    </div>
+    <div class="invoice-meta">
+      <span class="badge badge-{{ invoice.status }}">{{ invoice.status }}</span>
+      <strong class="mt-4">{{ invoice.currency }}</strong>
+      {% if invoice.due_date %}
+        <div>Due: <strong>{{ invoice.due_date.strftime('%B %d, %Y') }}</strong></div>
+        {% if invoice.is_overdue %}
+          <div style="color:var(--danger);font-weight:600;">⚠ Overdue</div>
+        {% endif %}
+      {% endif %}
+      <div class="mt-4 text-muted">Issued: {{ invoice.created_at.strftime('%B %d, %Y') }}</div>
+    </div>
+  </div>
+
+  {# ── Parties ─────────────────────────────────────────────── #}
+  <div class="invoice-parties">
+    <div class="party-block">
+      <h3>From</h3>
+      <div class="font-bold">{{ invoice.owner.full_name or invoice.owner.email }}</div>
+      <div class="text-muted">{{ invoice.owner.email }}</div>
+    </div>
+    <div class="party-block">
+      <h3>Bill To</h3>
+      <div class="font-bold">{{ invoice.client_name }}</div>
+      <div class="text-muted">{{ invoice.client_email }}</div>
+    </div>
+  </div>
+
+  {# ── Line items ──────────────────────────────────────────── #}
+  <table>
+    <thead>
+      <tr>
+        <th>Description</th>
+        <th class="text-right">Qty</th>
+        <th class="text-right">Unit Price</th>
+        <th class="text-right">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in invoice.items %}
+      <tr>
+        <td>{{ item.description }}</td>
+        <td class="text-right">{{ item.quantity | int if item.quantity == item.quantity | int else item.quantity }}</td>
+        <td class="text-right">{{ "%.2f" | format(item.unit_price) }}</td>
+        <td class="text-right">{{ "%.2f" | format(item.quantity * item.unit_price) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="text-muted" style="text-align:center">No items on this invoice.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {# ── Totals ──────────────────────────────────────────────── #}
+  <div class="invoice-totals">
+    <div class="total-row">
+      Total: {{ invoice.currency }} {{ "%.2f" | format(invoice.total) }}
+    </div>
+  </div>
+
+  {# ── Notes ───────────────────────────────────────────────── #}
+  {% if invoice.notes %}
+  <div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border);">
+    <h3 style="font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:.5rem;">Notes</h3>
+    <p style="font-size:.9rem;color:var(--text);">{{ invoice.notes }}</p>
+  </div>
+  {% endif %}
+
+  {# ── Payment prompt ──────────────────────────────────────── #}
+  {% if invoice.status != 'paid' %}
+  <div style="margin-top:2rem;padding:1rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:var(--radius);text-align:center;" class="no-print">
+    <p style="color:#15803d;font-weight:600;">💚 Ready to pay? Contact <a href="mailto:{{ invoice.owner.email }}">{{ invoice.owner.email }}</a> to arrange payment.</p>
+  </div>
+  {% else %}
+  <div style="margin-top:2rem;padding:1rem;background:#dcfce7;border:1px solid #86efac;border-radius:var(--radius);text-align:center;" class="no-print">
+    <p style="color:#15803d;font-weight:600;">✅ This invoice has been paid. Thank you!</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

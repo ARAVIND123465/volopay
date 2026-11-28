@@ -235,6 +235,22 @@ class ChaseMyPayTests(unittest.TestCase):
             dash_after = client.get("/dashboard", follow_redirects=False)
             self.assertEqual(dash_after.status_code, 302)
 
+            # Register a new user normally and access dashboard
+            reg_page = client.get("/register")
+            self.assertEqual(reg_page.status_code, 200)
+            reg_resp = client.post(
+                "/register",
+                data={
+                    "full_name": "New Freelancer",
+                    "email": "newuser@example.com",
+                    "password": "mypassword123",
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(reg_resp.status_code, 302)
+            self.assertEqual(reg_resp.headers["location"], "/dashboard")
+            self.assertEqual(client.get("/dashboard").status_code, 200)
+
     def test_mcp_auth_and_all_5_tools(self) -> None:
         # 1. Verify 401 when missing or wrong token
         with TestClient(app) as client:

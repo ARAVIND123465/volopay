@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Sign Up – ChaseMyPay{% endblock %}
+
+{% block navbar %}
+<nav class="navbar">
+  <a class="brand" href="/">💸 ChaseMyPay</a>
+  <div class="nav-links">
+    <a href="/login">Log in</a>
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:420px;margin:4rem auto;">
+  <div class="card">
+    <h2 style="margin-bottom:1.5rem;text-align:center;">Create Account</h2>
+
+    {% if error %}
+      <div class="alert alert-error" style="margin-bottom:1rem;">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/register">
+      <div class="form-group">
+        <label for="full_name">Full Name (optional)</label>
+        <input type="text" id="full_name" name="full_name" value="{{ full_name | default('') }}" placeholder="Alex Freelancer" autofocus />
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" value="{{ email | default('') }}" required />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" minlength="6" required />
+      </div>
+      <button type="submit" class="btn btn-primary w-full" style="margin-top:.5rem;justify-content:center;">
+        Sign up
+      </button>
+    </form>
+
+    <p class="text-muted" style="text-align:center;margin-top:1.25rem;font-size:.875rem;">
+      Already have an account? <a href="/login">Log in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
